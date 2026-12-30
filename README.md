@@ -133,12 +133,26 @@ stateDiagram-v2
     ISSUED --> CANCELLED: cancel
     OVERDUE --> DUNNING_LEVEL_1: first reminder (job)
     OVERDUE --> PAID: pay
+    OVERDUE --> CANCELLED: cancel
     DUNNING_LEVEL_1 --> DUNNING_LEVEL_2: second reminder (job)
     DUNNING_LEVEL_1 --> PAID: pay
+    DUNNING_LEVEL_1 --> CANCELLED: cancel
     DUNNING_LEVEL_2 --> PAID: pay
+    DUNNING_LEVEL_2 --> CANCELLED: cancel
     PAID --> [*]
     CANCELLED --> [*]
 ```
+
+### What if payment and cancellation happen at the same time?
+
+`InvoiceService` asks the **state machine** whether the requested change is
+allowed. If both requests read the same `ISSUED` invoice, both checks pass
+because `PAY` and `CANCEL` are each valid from that state.
+
+**Optimistic locking** decides which update sticks. JPA checks the `@Version`
+field on `InvoiceEntity` when it writes the change. If payment commits first,
+the invoice is now `PAID` and its version has advanced. The cancellation
+uses the old version, so the update fails and the invoice stays `PAID`.
 
 ---
 
